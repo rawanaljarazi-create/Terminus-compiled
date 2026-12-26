@@ -1,0 +1,24 @@
+workflows:
+  ios-unsigned-build:
+    name: iOS Unsigned Build
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "YourApp.xcodeproj" # Change to your .xcodeproj name
+        XCODE_SCHEME: "YourApp"            # Change to your scheme name
+    scripts:
+      - name: Build unsigned app
+        script: |
+          xcodebuild build \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+    artifacts:
+      - build/Build/Products/Release-iphoneos/*.app
