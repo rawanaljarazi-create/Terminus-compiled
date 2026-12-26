@@ -6,8 +6,8 @@ workflows:
     environment:
       xcode: latest
       vars:
-        XCODE_PROJECT: "YourApp.xcodeproj" # Change to your .xcodeproj name
-        XCODE_SCHEME: "YourApp"            # Change to your scheme name
+        XCODE_PROJECT: "Terminus.xcodeproj" # Change to your .xcodeproj name
+        XCODE_SCHEME: "Terminus"            # Change to your scheme name
     scripts:
       - name: Build unsigned app
         script: |
