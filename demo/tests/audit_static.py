@@ -20,7 +20,19 @@ def main() -> None:
     assert "../sources/krw" in project
     assert "../sources/kaslr" in project
     assert "kaslr_slide.c in Sources" in project
+    assert "kernel_layout.c in Sources" in project
+    assert "target.m in Sources" in project
+    assert "target_profile" not in project
+    assert "device_profiles" not in project
     assert "grabkernel.m in Sources" in project
+    assert "libkrw_conformance" not in project
+    assert "krw_private.h" in project
+    assert "krw_private.m in Sources" in project
+    assert "krw_ane_read.m in Sources" in project
+    assert "krw_ane_write.m in Sources" in project
+    assert "krw_socket.m in Sources" in project
+    assert "krw_bulk.m in Sources" in project
+    assert "krw_util.m in Sources" in project
     assert (KRW / "krw.m").is_file()
 
     runner = read(APP / "demo_run.m")

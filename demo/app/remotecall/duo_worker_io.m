@@ -1,7 +1,7 @@
 #import "duo_worker_io.h"
 #import "duo_milestone.h"
 #import "offsets_24a94425.h"
-#import "krw.h"
+#import "krw_private.h"
 
 #import <arpa/inet.h>
 #import <errno.h>
@@ -38,12 +38,9 @@ typedef NS_ENUM(uint32_t, RCDuoWorkerOp) {
     RCDuoWorkerOpQuiesce = 4,
     RCDuoWorkerOpClose = 5,
     RCDuoWorkerOpTROScript = 6,
-    RCDuoWorkerOpWrite = 7,
     RCDuoWorkerOpReadSessionBegin = 8,
     RCDuoWorkerOpReadSessionEnd = 9,
 };
-
-enum { kDuoWorkerMaxWrite = 0x200 };
 
 static const uint64_t kDuoWorkerTROStackSlot = UINT64_C(0x128);
 static const uint64_t kDuoWorkerTROMaskSlot = UINT64_C(0x138);
@@ -392,41 +389,6 @@ BOOL RCDuoWorkerIOReadSessionEnd(RCDuoWorkerIO *io, NSError **error) {
         io, RCDuoWorkerOpReadSessionEnd, 0, 0, NULL, 0, NULL, error);
     if (ended) io->readSessionActive = 0;
     return ended;
-}
-
-BOOL RCDuoWorkerIOWrite(RCDuoWorkerIO *io, uint64_t address,
-                        const void *input, size_t size, NSError **error) {
-    if (!io || io->fd < 0 || io->sequence == UINT32_MAX ||
-        io->pendingScriptSequence ||
-        !input || !size ||
-        size > kDuoWorkerMaxWrite) {
-        if (error) *error = RCIOError(15, @"invalid worker buffer write");
-        return NO;
-    }
-    RCDuoWorkerRequest request = {
-        .magic = kDuoWorkerIOMagic,
-        .address = address,
-        .sequence = ++io->sequence,
-        .operation = RCDuoWorkerOpWrite,
-        .length = (uint32_t)size,
-    };
-    RCDuoWorkerReply reply = {0};
-    BOOL exchanged =
-        RCIOTransfer(io->fd, &request, sizeof(request), YES) &&
-        RCIOTransfer(io->fd, (void *)input, size, YES) &&
-        RCIOTransfer(io->fd, &reply, sizeof(reply), NO);
-    BOOL valid = exchanged && reply.magic == kDuoWorkerIOMagic &&
-        reply.sequence == request.sequence && reply.length == 0;
-    if (!valid || reply.status != KRWStatusOK) {
-        if (error) *error = RCIOError(
-            valid ? reply.status : 16,
-            [NSString stringWithFormat:
-                @"worker buffer write seq=%u address=0x%016llx length=%zu exchange=%d status=%d errno=%d",
-                request.sequence, address, size, exchanged,
-                reply.status, errno]);
-        return NO;
-    }
-    return YES;
 }
 
 BOOL RCDuoWorkerIOWrite64(RCDuoWorkerIO *io, uint64_t address,
@@ -861,7 +823,7 @@ static BOOL RCIOWorkerTROScript(
     usleep(100000);
     RCDuoTROResult result = {.phase = 1};
     uint64_t raw = 0, kstack = 0, savedSP = 0;
-    uint64_t maskSlot = 0, retargetReadback = 0, mutexWord = 0;
+    uint64_t maskSlot = 0, mutexWord = 0;
     BOOL success = NO;
     BOOL readSessionOpen = NO;
     uint32_t failurePhase = 0;
@@ -1131,7 +1093,6 @@ void RCDuoWorkerIOServer(void) {
         return;
     }
     int init = krw_init(nil);
-    if (init == KRWStatusSlideStaged) init = krw_init(nil);
     if (init != KRWStatusOK) {
         fprintf(stderr,
             "RC DUO WORKER_IO server_init=%d error=%s\n",
@@ -1228,25 +1189,6 @@ void RCDuoWorkerIOServer(void) {
                 published);
             if (!published) break;
             terminalScript = NO;
-            continue;
-        }
-        if (request.operation == RCDuoWorkerOpWrite) {
-            uint8_t bytes[kDuoWorkerMaxWrite];
-            BOOL payloadValid = request.length > 0 &&
-                request.length <= sizeof(bytes) && request.value == 0 &&
-                RCIOTransfer(client, bytes, request.length, NO);
-            if (payloadValid) {
-                usedCarrier = YES;
-                reply.status = krw_kwritebuf(request.address, bytes,
-                                             request.length);
-            }
-            fprintf(stderr,
-                "RC DUO WORKER_IO op=%u seq=%u address=0x%016llx length=%u status=%d error=%s\n",
-                request.operation, request.sequence, request.address,
-                request.length, reply.status,
-                reply.status == KRWStatusOK ? "none" :
-                    (krw_last_error().UTF8String ?: "unknown"));
-            if (!RCIOTransfer(client, &reply, sizeof(reply), YES)) break;
             continue;
         }
         uint64_t start = (uint64_t)clock();

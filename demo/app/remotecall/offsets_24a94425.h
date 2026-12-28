@@ -17,63 +17,30 @@
 typedef struct {
     uint64_t allproc;
     uint64_t pid_hash_descriptor;
-    uint64_t platform_task_policy;
 
     uint32_t proc_list_next;
-    uint32_t proc_ro;
-    uint32_t proc_ro_ucred;
     uint32_t proc_pid;
     uint32_t proc_name;
     uint32_t proc_task;
     uint32_t proc_pid_hash_link;
-    uint32_t proc_uthlist;
-    uint32_t proc_sigacts;
-    uint32_t proc_sigmask;
-    uint32_t proc_sigignore;
-    uint32_t proc_sigcatch;
 
     uint32_t task_threads;
-    uint32_t task_map;
     uint32_t task_itk_space;
     uint32_t task_exc_guard;
-    uint32_t task_map_access_flags;
     uint32_t task_shared_region_slide;
-
-    uint32_t vm_map_pmap;
-
-    uint32_t pmap_tte;
-    uint32_t pmap_ttep;
-    uint32_t pmap_min;
-    uint32_t pmap_max;
-    uint32_t pmap_pt_attr;
 
     uint32_t thread_task_threads;
     uint32_t thread_t_tro;
     uint32_t thread_options;
     uint32_t thread_machine_flags;
-    uint32_t thread_control_port;
-    uint32_t thread_machine_user_state;
     uint32_t thread_machine_kstackptr;
-    uint32_t thread_machine_cpu_data;
     uint32_t thread_rop_pid;
     uint32_t thread_jop_pid;
     uint32_t thread_mutex_lck_mtx_data;
     uint32_t thread_ctid;
     uint32_t thread_mach_exc_os_reason;
-    uint32_t thread_mach_exc_type;
     uint32_t thread_mach_exc_code;
-    uint32_t thread_mach_exc_subcode;
-    uint32_t thread_ipc_active;
     uint32_t thread_ast;
-    uint32_t thread_size;
-
-    uint32_t cpu_active_thread;
-    uint32_t cpu_pending_ast;
-
-    uint32_t uthread_siglist;
-    uint32_t uthread_sigmask;
-    uint32_t uthread_list;
-    uint32_t thread_zone_element_size;
 
     uint32_t thread_ro_owner;
     uint32_t thread_ro_task;
@@ -91,49 +58,21 @@ static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24A94425 = {
     /* proc_iterate / proc_find. */
     .allproc = 0xfffffe000b7cc840ULL,
     .pid_hash_descriptor = 0xfffffe000b883948ULL,
-    /* convert_port_to_task policy gate at 0xfffffe000ac04838. */
-    .platform_task_policy = 0xfffffe0007ee4d88ULL,
 
     .proc_list_next = 0x0,
-    /* proc_ucred at 0xfffffe000b12bafc: proc->p_ro is a type-5
-     * object, owned by the proc at +0x0, with cr_posix at +0x30. */
-    .proc_ro = 0x18,
-    .proc_ro_ucred = 0x30,
     .proc_pid = 0x60,
     /* 0xfffffe000b11cdfc / 0xfffffe000b11ce40. */
     .proc_name = 0x56d,
     .proc_task = 0x768,
     .proc_pid_hash_link = 0xa0,
-    /* Live tagged-list and two-handler differential probes on this build. */
-    .proc_uthlist = 0x90,
-    .proc_sigacts = 0x190,
-    .proc_sigmask = 0x548,
-    .proc_sigignore = 0x54c,
-    .proc_sigcatch = 0x550,
 
     /* Thread insertion at 0xfffffe000ac5cdcc. */
     .task_threads = 0x50,
-    /* convert_port_to_map at 0xfffffe000ac05ecc. */
-    .task_map = 0x28,
     .task_itk_space = 0x310,
     .task_exc_guard = 0x614,
-    .task_map_access_flags = 0x6c8,
     /* task_exc_guard is followed by mach_header_vm_address, the I/O and
      * frozen-cseg queue heads, donates_own_pages, then this cached slide. */
     .task_shared_region_slide = 0x644,
-
-    /* Exact authenticated chain at 0xfffffe000ad322fc:
-     * task->map is +0x28 / discriminator 0x5ef8 and map->pmap is
-     * +0x58 / discriminator 0x250c. */
-    .vm_map_pmap = 0x58,
-
-    /* struct pmap on this SPTM build.  The +0x8 ttep use is visible after
-     * map->pmap authentication at 0xfffffe000ace388c. */
-    .pmap_tte = 0x0,
-    .pmap_ttep = 0x8,
-    .pmap_min = 0x10,
-    .pmap_max = 0x18,
-    .pmap_pt_attr = 0x20,
     .thread_task_threads = 0x418,
     .thread_t_tro = 0x428,
     .thread_options = 0xc8,
@@ -141,17 +80,8 @@ static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24A94425 = {
      * 0xfffffe000ad9a820 / 0xfffffe000ad9a4b0 tests bit 0 here before
      * touching the opaque ARM_THREAD_STATE64 pointer fields. */
     .thread_machine_flags = 0x100,
-    /* Type-13 thread control port stored at 0xfffffe000ac03b04. */
-    .thread_control_port = 0x460,
-    /* machine_thread_set_state loads the authenticated arm_saved_state
-     * pointer at 0xfffffe000ad9c9f0 before copying ARM_THREAD_STATE64. */
-    .thread_machine_user_state = 0x110,
     /* machine_switch_context at 0xfffffe000ab842c8. */
     .thread_machine_kstackptr = 0x150,
-    /* arm64e.x1 machine_switch_context at 0xfffffe000ab842c0 loads the
-     * per-thread cpu_data pointer from +0x1b8, then publishes the incoming
-     * thread at cpu_data+0x30.  This differs from the older A13 layout. */
-    .thread_machine_cpu_data = 0x1b8,
     /* machine_thread_create at 0xfffffe000ad97e10. */
     .thread_rop_pid = 0x1d0,
     .thread_jop_pid = 0x1d8,
@@ -160,27 +90,8 @@ static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24A94425 = {
     .thread_ctid = 0x500,
     /* guard exception setup at 0xfffffe000ac5e250. */
     .thread_mach_exc_os_reason = 0x3c8,
-    .thread_mach_exc_type = 0x3cc,
     .thread_mach_exc_code = 0x3d0,
-    .thread_mach_exc_subcode = 0x3d8,
-    .thread_ipc_active = 0x443,
     .thread_ast = 0x444,
-    /* `threads` zone startup at 0xfffffe000b460288 passes 0x7e8.
-     * The live first-thread/first-uthread tagged-pointer delta is 0x5e8. */
-    .thread_size = 0x5e8,
-
-    /* Guard AST propagation at 0xfffffe000ac5e2f0 ORs the thread AST into
-     * cpu_data.cpu_pending_ast at +0x4c. */
-    .cpu_active_thread = 0x30,
-    .cpu_pending_ast = 0x4c,
-
-    /* uu_siglist and uu_list are live-probed.  uu_sigmask is the adjacent
-     * exact-build layout inferred from the bounded structure sequence and is
-     * not used until separately read back and validated. */
-    .uthread_siglist = 0xf4,
-    .uthread_sigmask = 0xfc,
-    .uthread_list = 0x118,
-    .thread_zone_element_size = 0x7e8,
 
     /* get_thread_ro / thread_set_exception_ports. */
     .thread_ro_owner = 0x0,
@@ -199,8 +110,8 @@ static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24A94425 = {
 /*
  * The iPhone19,2 / 24A446 kernel has the same arm64e.x1 structure layout as
  * iPhone19,4 / 24A94425.  The corresponding code sites are instruction-for-
- * instruction matches at a -0x4000 VM shift.  Only these two late __DATA
- * globals move; the platform policy pointer remains at the same address.
+ * instruction matches at a -0x4000 VM shift. Only `allproc` and the PID hash
+ * descriptor move.
  * Keep this as a separate exact target so neither tuple can silently accept a
  * future build.
  */
@@ -255,7 +166,6 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
             offsets = kKRWDuoRemoteCallOffsets24A94425;
             offsets.allproc = UINT64_C(0xfffffe000b7c8840);
             offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b87f948);
-            offsets.platform_task_policy = UINT64_C(0xfffffe0007ee4d88);
         });
         return &offsets;
     }

@@ -65,8 +65,6 @@ BOOL RCDuoWorkerIORead(RCDuoWorkerIO *io, uint64_t address,
                        void *output, size_t size, NSError **error);
 BOOL RCDuoWorkerIOReadSessionBegin(RCDuoWorkerIO *io, NSError **error);
 BOOL RCDuoWorkerIOReadSessionEnd(RCDuoWorkerIO *io, NSError **error);
-BOOL RCDuoWorkerIOWrite(RCDuoWorkerIO *io, uint64_t address,
-                        const void *input, size_t size, NSError **error);
 BOOL RCDuoWorkerIOWrite64(RCDuoWorkerIO *io, uint64_t address,
                           uint64_t value, NSError **error);
 BOOL RCDuoWorkerIOMax64(RCDuoWorkerIO *io, uint64_t address,
